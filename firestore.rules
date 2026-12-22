@@ -1,0 +1,40 @@
+rules_version = '2';
+// Stundenplan + Arbeitszeit + Meine Spritze: Jedes Konto darf nur seine eigenen Daten lesen und schreiben.
+// Alles andere ist gesperrt.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Stundenplan
+    match /users/{uid}/docs/{docId} {
+      allow read, delete: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['kind', 'data', 'deleted', 'client_ts'])
+        && request.resource.data.kind in ['workspace', 'plan']
+        && request.resource.data.data is string
+        && request.resource.data.data.size() < 900000
+        && request.resource.data.deleted is bool
+        && request.resource.data.client_ts is int;
+    }
+    // Arbeitszeit
+    match /users/{uid}/arbeit/{docId} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && (docId == 'settings' || docId.matches('m-[0-9]{4}-[0-9]{2}'))
+        && request.resource.data.keys().hasOnly(['kind', 'data', 'client_ts'])
+        && request.resource.data.kind in ['settings', 'month']
+        && request.resource.data.data is string
+        && request.resource.data.data.size() < 900000
+        && request.resource.data.client_ts is int;
+    }
+    // Meine Spritze
+    match /users/{uid}/spritze/{docId} {
+      allow read, delete: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && docId == 'main'
+        && request.resource.data.keys().hasOnly(['kind', 'data', 'client_ts'])
+        && request.resource.data.kind == 'state'
+        && request.resource.data.data is string
+        && request.resource.data.data.size() < 900000
+        && request.resource.data.client_ts is int;
+    }
+  }
+}
