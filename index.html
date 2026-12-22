@@ -71,6 +71,9 @@ button,input,select{font:inherit;color:inherit}
 @keyframes hop{30%{transform:translateY(-8px) rotate(-5deg)}65%{transform:rotate(4deg)}}
 .cat .say{position:relative;background:#fff;color:#2a1420;border-radius:18px;padding:10px 14px;font-weight:700;font-size:16px;line-height:1.35}
 .cat .say::before{content:"";position:absolute;inset-inline-start:-6px;top:50%;width:14px;height:14px;margin-top:-7px;background:#fff;transform:rotate(45deg);border-radius:3px}
+.cat .cn{display:block;font-size:13px;font-weight:800;color:#9c2a57;line-height:1.2}
+.cat.inbox{cursor:default;margin:14px 0 0}.cat.inbox img{width:64px;height:64px;border-color:var(--gold)}
+.cat.inbox .say,.cat.inbox .say::before{background:#ffe4d8}
 .cat:focus-visible{outline:3px solid #f2c060;outline-offset:4px;border-radius:24px}
 .week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin:20px 0 18px;padding:0;list-style:none;position:relative;z-index:1}
 .day{display:grid;justify-items:center;gap:4px;font-size:13px;font-weight:700;opacity:.92}
@@ -96,7 +99,7 @@ button,input,select{font:inherit;color:inherit}
       <span class="pill" id="nextpill" hidden></span>
     </div>
     <button class="cat" id="cat" type="button">
-      <img id="catimg" alt="" width="84" height="84"><span class="say" id="catsay" aria-live="polite"></span>
+      <img id="catimg" alt="" width="84" height="84"><span class="say"><small class="cn"></small><span id="catsay" aria-live="polite"></span></span>
     </button>
     <ul class="week" id="week" aria-label="Diese Woche"></ul>
     <button class="btn go" id="logbtn" type="button">Spritze eintragen</button>
@@ -144,6 +147,7 @@ main{margin-top:-48px;position:relative;z-index:2;padding-bottom:calc(40px + env
   <section class="card" id="stockcard" aria-labelledby="stockh">
     <div class="head"><h2 id="stockh">Vorrat</h2><span class="count" id="count"></span></div>
     <div class="tray" id="tray" role="img" aria-label="Vorrat"></div>
+    <div class="cat inbox" id="stockcat" hidden><img id="stockcatimg" alt="" width="64" height="64"><span class="say"><small class="cn"></small><span id="stockcatsay"></span></span></div>
     <div class="state" id="state"></div>
     <div class="acts">
       <button class="btn" id="orderbtn" type="button">Schon bestellt</button>
@@ -403,7 +407,7 @@ const L = {
     calNoArt: 'Kalender-Erinnerungen gehen in der installierten App, nicht in dieser Vorschau.',
     calPast: 'Bestelltag ist schon da – bitte jetzt bestellen.',
     calChg: 'Tag oder Uhrzeit wurden geändert: Wochen-Erinnerung neu in den Kalender holen und den alten Termin dort löschen.',
-    icsWeek: 'Miau! Zeit für deine Spritze 🐾', icsWeekD: 'Du schaffst das. Danach bitte in der App eintragen.', icsOrder: 'Miau! Spritzen nachbestellen 🐾', icsOrderD: 'Neue Packung bestellen, damit sie rechtzeitig da ist.',
+    icsWeek: 'Saadia: Miau! Zeit für deine Spritze 🐾', icsWeekD: 'Du schaffst das. Danach bitte in der App eintragen.', icsOrder: 'Saadia: Miau! Spritzen nachbestellen 🐾', icsOrderD: 'Neue Packung bestellen, damit sie rechtzeitig da ist.',
     dua: 'Bittgebet um Heilung', duaRead: 'Ganz lesen', duaTitle: 'Vor der Spritze',
     how1: 'Lege die Hand auf die Stelle, die schmerzt, und sprich dreimal:', how2: 'dann siebenmal:', how3: 'und bitte um Heilung:',
     tl1: 'Bismillāh', tr1: '„Im Namen Allahs.“',
@@ -411,7 +415,7 @@ const L = {
     tl3: 'Adhhibil-ba’s, Rabban-nās, washfi antash-Shāfī, lā shifā’a illā shifā’uk, shifā’an lā yughādiru saqamā',
     tr3: '„Nimm das Leiden fort, Herr der Menschen, und heile – Du bist der Heiler. Es gibt keine Heilung außer Deiner Heilung, eine Heilung, die keine Krankheit zurücklässt.“',
     src2: 'Überliefert bei Muslim', src3: 'Überliefert bei Bukhari und Muslim (Wortlaut Muslim)', tap: 'Antippen zum Mitzählen', counted: '{n} von {m}',
-    yay: 'Geschafft!', yayS: 'Ich bin stolz auf dich.', pawTx: '{c} geschafft. Für jede gibt es eine Pfote.', catLbl: 'Deine Katze sagt',
+    yay: 'Geschafft!', yayS: 'Saadia ist stolz auf dich.', pawTx: '{c} geschafft. Für jede gibt es eine Pfote.', catName: 'Saadia', ordThx: 'Danke fürs Bestellen! Jetzt warten wir zusammen auf das Paket.',
     cat: {
       done: ['Geschafft! Ich bin stolz auf dich.', 'Das war mutig. Jetzt wird gekuschelt!', 'Super gemacht! Komm, wir ruhen uns aus.'],
       due: ['Miau! Zeit für deine Spritze. Ich bleibe bei dir.', 'Ich halte Pfötchen. Du schaffst das!', 'Erst die Spritze, dann kuscheln.'],
@@ -420,7 +424,7 @@ const L = {
       today: ['Miau! Heute ist Spritzentag. Ich bin dabei.', 'Heute passe ich besonders gut auf dich auf.'],
       tomorrow: ['Morgen ist Spritzentag. Heute wird gekuschelt!', 'Morgen halte ich dir die Pfote.'],
       empty: ['Die Packung ist leer! Und mein Napf übrigens auch.'],
-      order: ['Bitte neue Spritzen bestellen. Und mein Futter auch!', 'Der Vorrat wird klein. Bestellst du nach?'],
+      order: ['Bitte neue Spritzen bestellen. Und mein Futter auch!'],
       days: ['Alles gut. Ich schlafe noch eine Runde.', 'Heute ist nichts zu tun. Streicheln wäre schön.', 'Ich passe auf den Kalender auf. Du ruhst dich aus.', 'Miau! Ich wollte nur kurz Hallo sagen.']
     },
     hist: 'Verlauf', histEmpty: 'Hier erscheint jede Spritze, die du einträgst.', dose: 'Spritze', packIn: 'Neue Packung: +{n}', more: 'Alle anzeigen',
@@ -471,12 +475,12 @@ const L = {
     calNoArt: 'تذكيرات التقويم تعمل في التطبيق المثبّت، وليس في هذه المعاينة.',
     calPast: 'حان موعد الطلب – اطلبي الآن.',
     calChg: 'غيّرتِ اليوم أو الساعة: أضيفي التذكير الأسبوعي من جديد واحذفي الموعد القديم من التقويم.',
-    icsWeek: 'مياو! حان وقت حقنتك 🐾', icsWeekD: 'أنتِ قادرة على ذلك. ثم سجّليها في التطبيق.', icsOrder: 'مياو! اطلبي الحقن 🐾', icsOrderD: 'اطلبي عبوة جديدة لتصلك في الوقت.',
+    icsWeek: 'سعدية: مياو! حان وقت حقنتك 🐾', icsWeekD: 'أنتِ قادرة على ذلك. ثم سجّليها في التطبيق.', icsOrder: 'سعدية: مياو! اطلبي الحقن 🐾', icsOrderD: 'اطلبي عبوة جديدة لتصلك في الوقت.',
     dua: 'دعاء الشفاء', duaRead: 'اقرئي الدعاء كاملًا', duaTitle: 'قبل الحقنة',
     how1: 'ضعي يدك على موضع الألم وقولي ثلاثًا:', how2: 'ثم قولي سبع مرات:', how3: 'وادعي بالشفاء:',
     tl1: '', tr1: '', tl2: '', tr2: '', tl3: '', tr3: '',
     src2: 'رواه مسلم', src3: 'متفق عليه، واللفظ لمسلم', tap: 'اضغطي للعدّ', counted: '{n} من {m}',
-    yay: 'أحسنتِ!', yayS: 'أنا فخورة بكِ.', pawTx: 'أنجزتِ {c}. لكل حقنة بصمة قطة.', catLbl: 'قطتك تقول',
+    yay: 'أحسنتِ!', yayS: 'سعدية فخورة بكِ.', pawTx: 'أنجزتِ {c}. لكل حقنة بصمة قطة.', catName: 'سعدية', ordThx: 'شكرًا على الطلب! ننتظر الطرد معًا.',
     cat: {
       done: ['أحسنتِ! أنا فخورة بكِ.', 'كنتِ شجاعة. حان وقت العناق!', 'عمل رائع! تعالي نرتاح.'],
       due: ['مياو! حان وقت حقنتك. أنا معكِ.', 'أمسك يدكِ بقدمي الصغيرة. أنتِ قادرة!', 'الحقنة أولًا، ثم العناق.'],
@@ -485,7 +489,7 @@ const L = {
       today: ['مياو! اليوم يوم الحقنة. أنا معكِ.', 'اليوم سأعتني بكِ أكثر.'],
       tomorrow: ['غدًا يوم الحقنة. واليوم للعناق!', 'غدًا سأكون بجانبك.'],
       empty: ['العبوة فارغة! وطبق طعامي أيضًا.'],
-      order: ['اطلبي حقنًا جديدة، وطعامي أيضًا!', 'المخزون يقلّ. هل تطلبين المزيد؟'],
+      order: ['اطلبي حقنًا جديدة، وطعامي أيضًا!'],
       days: ['كل شيء بخير. سأنام قليلًا.', 'لا شيء اليوم. المداعبة ستكون لطيفة.', 'أنا أراقب التقويم، وأنتِ ارتاحي.', 'مياو! أردت فقط أن ألقي التحية.']
     },
     hist: 'السجل', histEmpty: 'ستظهر هنا كل حقنة تسجّلينها.', dose: 'حقنة', packIn: 'عبوة جديدة: +{n}', more: 'عرض الكل',
@@ -619,7 +623,11 @@ function paintCat(st, p, last, now) {
   const list = L[S.lang].cat[k]; const txt = list[(now.getDate() + catTap) % list.length];
   const src = CAT[k === 'empty' || k === 'order' ? 'shop' : ['due', 'late', 'today'].includes(k) ? 'due' : 'calm'];
   if ($('catimg').getAttribute('src') !== src) $('catimg').src = src;
-  $('catimg').alt = T('catLbl') + ':'; if ($('catsay').textContent !== txt) $('catsay').textContent = txt;
+  document.querySelectorAll('.cn').forEach((e) => { e.textContent = T('catName'); });
+  // beim Vorrat: immer sichtbar, solange er klein ist
+  const low = p.lvl !== 'ok'; $('stockcat').hidden = !low;
+  if (low) { $('stockcatimg').src = CAT.shop; $('stockcatsay').textContent = S.ordered ? T('ordThx') : L[S.lang].cat[p.lvl === 'empty' ? 'empty' : 'order'][0]; }
+  if ($('catsay').textContent !== txt) $('catsay').textContent = txt;
 }
 let partyTimer = null;
 const endParty = () => { clearTimeout(partyTimer); $('party').hidden = true; $('party').innerHTML = ''; };
