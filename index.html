@@ -1,0 +1,858 @@
+<!DOCTYPE html>
+<html lang="de" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Meine Spritze</title>
+<meta name="claude:search" content="Eine persönliche Erinnerungs-App für eine wöchentliche Spritze, auf Deutsch und Arabisch. Sie zeigt den nächsten Termin mit Tag und Uhrzeit, den Vorrat als gezeichnete Spritzen in einer Packung und erinnert rechtzeitig ans Nachbestellen. Vor dem Eintragen erscheint ein Bittgebet um Heilung. Ähnlich einem Medikamenten-Tracker oder Pillen-Wecker.">
+<meta name="theme-color" content="#9c2a57">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Spritze">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Nunito:wght@400;600;700;800&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+/* Idee: eine liebevoll gestaltete Packung Spritzen – jede benutzte wird zum hellen Umriss.
+   Farbe: Beere als Hauptfeld, Rosé als Grund, Gold für das Bittgebet. Schrift: Nunito / Tajawal, Bittgebet in Amiri.
+   Farben bewusst ohne light-dark(), damit auch ältere iPhones (iOS 16/17) alles zeigen. */
+:root{color-scheme:light dark;
+  --bg:#fff3f5;--card:#fff;--ink:#2a1420;--mute:#7b5c6a;--line:#f1d5df;--berry:#9c2a57;--berry-d:#7d1f45;--on-main:#fff;
+  --hero:#9c2a57;--hero-2:#b53d6c;--peach:#ffe4d8;--gold:#b97b06;--glass:#fff8fa;--metal:#d9c3cc;
+  --warn:#8a5300;--warn-bg:#fff0d6;--alert:#a3221b;--alert-bg:#ffe3df;--ok:#2f6b4f;--ok-bg:#eef7f2;--ord:#4b3a8f;--ord-bg:#f2ecff;
+  --f:'Nunito','Tajawal',system-ui,-apple-system,'Segoe UI',sans-serif;--fa:'Amiri','Noto Naskh Arabic','Geeza Pro',serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;
+  --bg:#170d13;--card:#24151e;--ink:#f7e8ee;--mute:#c4a6b4;--line:#3a2431;--berry:#d9709a;--berry-d:#b9557d;--on-main:#1a0f15;
+  --hero:#3b1428;--hero-2:#4d1b35;--peach:#33202a;--gold:#f2c060;--glass:#311d29;--metal:#6d5562;
+  --warn:#f5bd6b;--warn-bg:#3a2a12;--alert:#ff958c;--alert-bg:#40191a;--ok:#8fd3b2;--ok-bg:#16281f;--ord:#c8b8ff;--ord-bg:#241d36}}
+:root[data-theme=dark]{color-scheme:dark;
+  --bg:#170d13;--card:#24151e;--ink:#f7e8ee;--mute:#c4a6b4;--line:#3a2431;--berry:#d9709a;--berry-d:#b9557d;--on-main:#1a0f15;
+  --hero:#3b1428;--hero-2:#4d1b35;--peach:#33202a;--gold:#f2c060;--glass:#311d29;--metal:#6d5562;
+  --warn:#f5bd6b;--warn-bg:#3a2a12;--alert:#ff958c;--alert-bg:#40191a;--ok:#8fd3b2;--ok-bg:#16281f;--ord:#c8b8ff;--ord-bg:#241d36}
+:root[data-theme=light]{color-scheme:light}
+:root[lang=ar]{--f:'Tajawal','Nunito',system-ui,-apple-system,'Segoe UI',sans-serif}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:17px/1.5 var(--f);overflow-x:hidden;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button,input,select{font:inherit;color:inherit}
+[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.wrap{max-width:640px;margin:0 auto;padding-left:max(18px,env(safe-area-inset-left,0px));padding-right:max(18px,env(safe-area-inset-right,0px))}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:10px 18px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);font-weight:700;font-size:16px;cursor:pointer;text-decoration:none;color:var(--ink)}
+.btn.main{background:var(--berry);border-color:var(--berry);color:var(--on-main)}
+.btn:focus-visible,.ic:focus-visible,.chip:focus-visible,.dua-tap:focus-visible,.del:focus-visible,.step button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.btn:disabled{opacity:.5;cursor:default}
+.ic{width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.14);color:#fff;display:grid;place-items:center;cursor:pointer;font-weight:800;font-size:14px}
+.ic svg{width:22px;height:22px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hero{background:var(--hero);background:linear-gradient(180deg,var(--hero),var(--hero-2));color:#fff;padding-top:calc(env(safe-area-inset-top,0px) + 10px);padding-bottom:70px;position:relative;overflow:hidden}
+.hero::after{content:"";position:absolute;right:-80px;top:-60px;width:260px;height:260px;border-radius:50%;background:rgba(255,255,255,.07)}
+[dir=rtl] .hero::after{right:auto;left:-80px}
+.top{display:flex;align-items:center;gap:8px;position:relative;z-index:1}
+.top .name{flex:1;font-weight:800;font-size:17px;opacity:.95}
+.hello{margin:18px 0 2px;font-size:16px;opacity:.9;position:relative;z-index:1}
+.when{position:relative;z-index:1}
+.when .lab{font-size:14px;font-weight:700;opacity:.85}
+.when h1{font-size:clamp(32px,9vw,48px);line-height:1.05;margin:4px 0 6px;font-weight:800;letter-spacing:-.01em}
+.when .rel{font-size:18px;font-weight:700}
+.pill{display:inline-block;margin-top:10px;padding:6px 14px;border-radius:999px;font-weight:800;font-size:15px;background:#fff;color:#7d1f45}
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin:20px 0 18px;padding:0;list-style:none;position:relative;z-index:1}
+.day{display:grid;justify-items:center;gap:4px;font-size:13px;font-weight:700;opacity:.92}
+.day i{width:30px;height:30px;border-radius:50%;border:2px solid rgba(255,255,255,.35);display:grid;place-items:center;font-style:normal;font-size:13px}
+.day.inj i{border-color:#f2c060;border-width:3px}
+.day.today i{background:rgba(255,255,255,.22)}
+.day.done i{background:#fff;color:#7d1f45;border-color:#fff}
+.go{position:relative;z-index:1;width:100%;min-height:56px;font-size:18px;background:#fff;color:#7d1f45;border:0}
+.last{position:relative;z-index:1;margin:10px 0 0;font-size:14px;opacity:.88;text-align:center}
+</style>
+<header class="hero">
+  <div class="wrap">
+    <div class="top">
+      <div class="name" id="appname">Meine Spritze</div>
+      <button class="ic" id="langbtn" type="button" aria-label="العربية">ع</button>
+      <button class="ic" id="setbtn" type="button" aria-label="Einstellungen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+    </div>
+    <p class="hello" id="hello">Hallo</p>
+    <div class="when">
+      <div class="lab" id="nextlab">Nächste Spritze</div>
+      <h1 id="nextday">–</h1>
+      <div class="rel" id="nextrel"></div>
+      <span class="pill" id="nextpill" hidden></span>
+    </div>
+    <ul class="week" id="week" aria-label="Diese Woche"></ul>
+    <button class="btn go" id="logbtn" type="button">Spritze eintragen</button>
+    <p class="last" id="lastline"></p>
+  </div>
+</header>
+
+<style>
+main{margin-top:-48px;position:relative;z-index:2;padding-bottom:calc(40px + env(safe-area-inset-bottom,0px))}
+.card{background:var(--card);border-radius:24px;padding:18px;margin-bottom:16px;box-shadow:0 1px 2px rgba(60,10,30,.06),0 8px 24px rgba(60,10,30,.07)}
+:root[data-theme=dark] .card{box-shadow:none;border:1px solid var(--line)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .card{box-shadow:none;border:1px solid var(--line)}}
+.card h2{font-size:20px;line-height:1.2;margin:0}
+.warnbar{background:var(--alert-bg);color:var(--alert);border-radius:18px;padding:12px 14px;margin-bottom:16px;font-weight:700;font-size:15px}
+.head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.count{font-size:15px;color:var(--mute);font-weight:700}
+.count b{font-size:28px;color:var(--berry);font-weight:800}
+.tray{margin:14px 0 6px;padding:16px 10px 8px;border-radius:20px;background:var(--peach);display:grid;grid-template-columns:repeat(var(--n,6),minmax(0,46px));justify-content:center;gap:6px 2px}
+.syr{width:100%;max-width:46px;transition:transform .6s ease,opacity .6s ease}
+.syr svg{display:block;width:100%;height:auto}
+.syr .ba{fill:var(--glass);stroke:var(--berry-d);stroke-width:1.6}
+.syr .liq{fill:var(--berry)}
+.syr .gl{fill:#fff;opacity:.45}
+.syr .pl,.syr .fl,.syr .hub{fill:var(--metal)}
+.syr .tk{stroke:var(--berry-d);stroke-width:1.2;opacity:.5}
+.syr .cap{fill:var(--gold)}
+.syr .sh{fill:rgba(80,20,40,.12)}
+.syr.used{opacity:.45}
+.syr.used .ba{stroke-dasharray:3 3;fill:none}
+.syr.used .ck{fill:var(--ok)}
+.syr.leaving{transform:translateY(-36px) rotate(-8deg);opacity:0}
+.syr.arriving{animation:pop .5s ease both}
+@keyframes pop{from{transform:translateY(16px) scale(.9);opacity:0}}
+.state{border-radius:16px;padding:12px 14px;margin-top:12px;font-weight:700;font-size:16px;line-height:1.4}
+.state small{display:block;font-weight:500;font-size:14px;margin-top:2px}
+.state.ok{background:var(--ok-bg);color:var(--ok)}
+.state.soon{background:var(--warn-bg);color:var(--warn)}
+.state.now,.state.empty{background:var(--alert-bg);color:var(--alert)}
+.state.ordered{background:var(--ord-bg);color:var(--ord)}
+.acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.acts .btn{flex:1 1 150px}
+</style>
+<main class="wrap">
+  <div class="warnbar" id="warnbar" role="alert" hidden></div>
+  <section class="card" id="stockcard" aria-labelledby="stockh">
+    <div class="head"><h2 id="stockh">Vorrat</h2><span class="count" id="count"></span></div>
+    <div class="tray" id="tray" role="img" aria-label="Vorrat"></div>
+    <div class="state" id="state"></div>
+    <div class="acts">
+      <button class="btn" id="orderbtn" type="button">Schon bestellt</button>
+      <button class="btn main" id="packbtn" type="button">Neue Packung</button>
+    </div>
+  </section>
+
+<style>
+.rem p{margin:6px 0 12px;color:var(--mute);font-size:15px}
+.rem .btn{width:100%;margin-top:8px;justify-content:flex-start;text-align:start}
+.rem .btn svg{width:22px;height:22px;flex:none;color:var(--berry)}
+.note{font-size:14px;color:var(--mute);margin:8px 2px 0}
+.note.warn{color:var(--warn);font-weight:700}
+</style>
+  <section class="card rem" aria-labelledby="remh">
+    <h2 id="remh">Erinnerungen</h2>
+    <p id="remtxt">Dein Kalender erinnert dich pünktlich – auch wenn die App geschlossen ist.</p>
+    <p class="note warn" id="calchg" hidden></p>
+    <button class="btn" id="calweek" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="m9 15 2 2 4-4"/></svg><span id="calweektx">Jede Woche in den Kalender</span></button>
+    <button class="btn" id="calorder" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 7h12l-1 13H7z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg><span id="calordertx">Bestell-Erinnerung in den Kalender</span></button>
+    <p class="note" id="calnote" hidden></p>
+  </section>
+
+<style>
+.dcard{border:1.5px solid var(--line);border-color:color-mix(in srgb,var(--gold) 45%,transparent)}
+.dcard .ar{font-family:var(--fa);font-size:24px;line-height:2;text-align:center;margin:8px 0 4px;direction:rtl}
+.dcard .btn{width:100%}
+</style>
+  <section class="card dcard" aria-labelledby="duah">
+    <h2 id="duah">Bittgebet um Heilung</h2>
+    <p class="ar" lang="ar">أَذْهِبِ الْبَاسَ، رَبَّ النَّاسِ، وَاشْفِ أَنْتَ الشَّافِي …</p>
+    <button class="btn" id="duabtn" type="button">Ganz lesen</button>
+  </section>
+
+<style>
+.hist{list-style:none;margin:10px 0 0;padding:0}
+.hist li{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line);flex-wrap:wrap}
+.hist li:first-child{border-top:0}
+.hist .dot{width:36px;height:36px;border-radius:50%;flex:none;display:grid;place-items:center;background:var(--peach);color:var(--berry);font-weight:800}
+.hist .dot svg{width:18px;height:18px}
+.hist .tx{flex:1}
+.hist .tx b{display:block;font-size:16px}
+.hist .tx span{font-size:14px;color:var(--mute)}
+.del{border:0;background:none;color:var(--mute);width:44px;height:44px;border-radius:50%;cursor:pointer;font-size:22px}
+.confirm{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.confirm .btn{min-height:44px;min-width:56px;padding:6px 14px;font-size:15px}
+.confirm small{flex-basis:100%;color:var(--mute);font-size:13px}
+.empty{color:var(--mute);font-size:15px;margin:10px 0 0}
+</style>
+  <section class="card" aria-labelledby="histh">
+    <h2 id="histh">Verlauf</h2>
+    <ul class="hist" id="hist"></ul>
+    <button class="btn" id="morebtn" type="button" hidden style="width:100%;margin-top:8px">Alle anzeigen</button>
+  </section>
+
+<style>
+.foot{text-align:center;font-size:14px;color:var(--mute);padding:6px 8px 0}
+.foot p{margin:0 0 10px}
+.foot .row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.foot .btn{min-height:44px;font-size:14px;padding:8px 14px}
+</style>
+  <footer class="foot">
+    <p id="disc">Diese App erinnert nur. Fragen zur Dosis oder zu Nebenwirkungen bitte an Ärztin, Arzt oder Apotheke.</p>
+    <p id="priv">Deine Einträge bleiben nur auf diesem Gerät.</p>
+    <div class="row">
+      <button class="btn" id="bkout" type="button">Sicherung speichern</button>
+      <button class="btn" id="bkinbtn" type="button">Sicherung laden</button>
+      <input type="file" id="bkin" accept=".json,application/json" hidden>
+    </div>
+    <p id="bkline" style="margin-top:10px"></p>
+  </footer>
+</main>
+
+<style>
+.sbg{position:fixed;inset:0;z-index:50;background:rgba(30,8,18,.5);display:flex;align-items:flex-end;justify-content:center;animation:fade .2s}
+@keyframes fade{from{opacity:0}}
+.sheet{background:var(--bg);width:100%;max-width:560px;max-height:94vh;max-height:94dvh;overflow:auto;border-radius:26px 26px 0 0;animation:up .25s ease-out;overscroll-behavior:contain}
+@keyframes up{from{transform:translateY(40px)}}
+@media (min-width:640px){.sbg{align-items:center}.sheet{border-radius:26px}}
+.sh-h{position:sticky;top:0;z-index:2;background:var(--bg);display:flex;align-items:center;gap:10px;padding:16px 18px 10px}
+.sh-h h3{flex:1;margin:0;font-size:21px;line-height:1.2;outline:none}
+.sh-h .x{width:44px;height:44px;border-radius:50%;border:0;background:var(--line);cursor:pointer;font-size:18px;display:grid;place-items:center;flex:none}
+.sh-b{padding:4px 18px 8px}
+.sh-f{position:sticky;bottom:0;background:var(--bg);display:flex;gap:10px;padding:12px 18px calc(14px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line)}
+.sh-f .btn{flex:1}
+.fld{display:block;margin:0 0 14px}
+.fld>span{display:block;font-size:14px;font-weight:700;color:var(--mute);margin-bottom:6px}
+.fld input,.fld select{width:100%;min-height:50px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);padding:10px 14px;font-size:17px}
+.fld input:focus,.fld select:focus{outline:3px solid var(--gold);outline-offset:0;border-color:transparent}
+.g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:44px;padding:8px 14px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);cursor:pointer;font-weight:700;font-size:15px}
+.chip[aria-pressed=true]{background:var(--berry);border-color:var(--berry);color:var(--on-main)}
+.chips.wdays{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.wdays .chip{padding:8px 0}
+:root[lang=ar] .chips.wdays{grid-template-columns:repeat(4,minmax(0,1fr))}
+.step{display:flex;align-items:center;gap:12px}
+.step button{width:52px;height:52px;border-radius:50%;border:1.5px solid var(--line);background:var(--card);font-size:24px;font-weight:800;cursor:pointer}
+.step output{font-size:32px;font-weight:800;min-width:2.2em;text-align:center;color:var(--berry)}
+.hint{font-size:14px;color:var(--mute);margin:-6px 0 14px}
+.box{border-radius:14px;padding:10px 12px;margin:0 0 14px;font-size:15px;font-weight:700}
+.box.warn{background:var(--warn-bg);color:var(--warn)}
+.box.err{background:var(--alert-bg);color:var(--alert)}
+.box.info{background:var(--peach);color:var(--ink);font-weight:600}
+.intro{background:var(--peach);border-radius:16px;padding:12px 14px;margin:0 0 12px;font-size:15px}
+.introrow{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 16px}
+.introrow .btn{min-height:44px;font-size:15px;padding:8px 14px;flex:1 1 140px}
+.dua{text-align:center}
+.dua .how{font-size:15px;color:var(--mute);margin:14px 0 6px;font-weight:700}
+.dua-tap{display:block;width:100%;border:1.5px solid var(--line);border-color:color-mix(in srgb,var(--gold) 50%,transparent);background:var(--card);border-radius:20px;padding:10px 12px 12px;cursor:pointer}
+.dua .ar{font-family:var(--fa);direction:rtl;font-size:clamp(24px,6.6vw,30px);line-height:2;color:var(--ink);display:block}
+.dua .ar.big{font-size:clamp(25px,7vw,32px)}
+.dots{display:flex;gap:6px;justify-content:center;margin-top:4px}
+.dots i{width:12px;height:12px;border-radius:50%;border:2px solid var(--gold)}
+.dots i.on{background:var(--gold)}
+.tl{font-size:14px;color:var(--mute);margin:6px 4px 0}
+.tr{font-size:15px;line-height:1.5;margin:6px 4px 0;font-style:italic}
+.src{font-size:13px;color:var(--mute);margin:4px 0 0}
+.sep{height:1px;background:var(--line);margin:18px 0 4px}
+.star{display:block;margin:0 auto 4px;width:44px;height:44px;color:var(--gold)}
+</style>
+<div class="sbg" id="sbg" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="shtitle"></div></div>
+
+<style>
+.toast{position:fixed;left:16px;right:16px;bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:60;max-width:520px;margin:0 auto;background:#2a1420;color:#fff;border-radius:18px;padding:12px 14px;display:flex;align-items:center;gap:12px;font-size:15px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.toast span{flex:1}
+.toast button{border:0;background:#fff;color:#2a1420;border-radius:999px;min-height:44px;padding:6px 16px;font-weight:800;cursor:pointer}
+</style>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden><span id="toasttx"></span><button id="toastbtn" type="button" hidden></button></div>
+<div class="sr" id="live" aria-live="polite"></div>
+
+<script>
+{
+/* ================= Daten ================= */
+const KEY = 'meine-spritze-v1';
+const DEF = { v: 1, lang: 'de', name: '', med: '', wd: 5, time: '19:00', pack: 6, stock: 6, cap: 6, reorderAt: 2, lead: 7, ordered: null, log: [], setup: false, calFor: '', calSeq: 0, bk: null };
+const DAY = 864e5;
+/** prüft gespeicherte Daten und Sicherungen; alles Unbrauchbare fällt auf Standardwerte zurück */
+function clean(d) {
+  const o = { ...DEF, log: [] };
+  if (!d || typeof d !== 'object') return o;
+  const int = (v, lo, hi, def) => { v = Math.round(Number(v)); return Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : def; };
+  const str = (v) => (typeof v === 'string' ? v.trim().slice(0, 40) : '');
+  const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+  o.lang = d.lang === 'ar' ? 'ar' : 'de';
+  o.name = str(d.name); o.med = str(d.med);
+  o.wd = int(d.wd, 0, 6, DEF.wd);
+  o.time = typeof d.time === 'string' && /^([01]?\d|2[0-3]):[0-5]\d$/.test(d.time) ? d.time : DEF.time;
+  o.pack = int(d.pack, 1, 52, DEF.pack);
+  o.stock = int(d.stock, 0, 200, o.pack);
+  o.cap = Math.max(o.stock, int(d.cap, 0, 200, Math.max(o.pack, o.stock)));
+  o.reorderAt = int(d.reorderAt, 1, 10, DEF.reorderAt);
+  o.lead = int(d.lead, 0, 60, DEF.lead);
+  o.ordered = num(d.ordered);
+  o.log = (Array.isArray(d.log) ? d.log : []).filter((x) => x && typeof x === 'object' && typeof x.id === 'string' && num(x.t) !== null && (x.k === 'dose' || x.k === 'pack'))
+    .map((x) => (x.k === 'dose'
+      ? { id: x.id.slice(0, 40), k: 'dose', t: x.t, site: Number.isInteger(x.site) && x.site >= 0 && x.site < 6 ? x.site : null }
+      : { id: x.id.slice(0, 40), k: 'pack', t: x.t, n: int(x.n, 1, 60, 1) }));
+  o.setup = d.setup === true;
+  o.calFor = typeof d.calFor === 'string' ? d.calFor.slice(0, 12) : '';
+  o.calSeq = int(d.calSeq, 0, 1e6, 0);
+  o.bk = num(d.bk);
+  return o;
+}
+function load() {
+  try { const j = JSON.parse(localStorage.getItem(KEY) || 'null'); if (j && j.v === 1) return clean(j); } catch (e) { /* kein Speicher */ }
+  return { ...DEF, log: [], lang: /^ar/i.test(navigator.language || '') ? 'ar' : 'de' };
+}
+let S = load();
+let storeOk = true;
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(S)); storeOk = localStorage.getItem(KEY) !== null; } catch (e) { storeOk = false; }
+  if (!storeOk) showWarn();
+  return storeOk;
+}
+function showWarn() { const w = document.getElementById('warnbar'); if (w) { w.textContent = T('storeWarn'); w.hidden = false; } }
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+
+/* ================= Texte ================= */
+const L = {
+  de: {
+    app: 'Meine Spritze', hello: 'Hallo', helloN: 'Hallo, {n}', next: 'Nächste Spritze', nextM: 'Nächste Spritze · {m}',
+    today: 'Heute um {t} Uhr', tomorrow: 'Morgen um {t} Uhr', inDays: '{n} · {t} Uhr', at: 'um {t} Uhr',
+    due: 'Jetzt ist Zeit für deine Spritze', late: 'Noch nicht eingetragen – fällig seit {d}', missed: 'Seit {d} ist keine Spritze eingetragen.',
+    log: 'Spritze eintragen', last: 'Zuletzt: {d}', never: 'Noch keine Spritze eingetragen',
+    stock: 'Vorrat', left: '<b>{n}</b> von {m} übrig', trayLbl: '{c} von {m} übrig',
+    ok: 'Reicht bis {d}.', okS: 'Nachbestellen bis spätestens {d}.', okSame: 'Bestell spätestens an diesem Tag nach.',
+    soon: 'Bald nachbestellen – noch {c}.', soonS: 'Bestell bis {d}, dann ist die neue Packung rechtzeitig da.',
+    now: 'Jetzt nachbestellen – nur noch {c}.', nowToday: 'Heute nachbestellen – noch {c}.', nowS: 'Die neue Packung brauchst du am {d}.',
+    late2: 'Jetzt nachbestellen – der Bestelltag war {d}.',
+    empty: 'Keine Spritze mehr.', emptyS: 'Trag die neue Packung ein, sobald sie da ist.',
+    ordered: 'Bestellt am {d}.', orderedS: 'Wenn sie da ist: „Neue Packung“ antippen.',
+    orderBtn: 'Schon bestellt', orderUndo: 'Doch nicht bestellt', pack: 'Neue Packung',
+    rem: 'Erinnerungen', remTxt: 'Dein Kalender erinnert dich pünktlich – auch wenn die App geschlossen ist.',
+    calWeek: 'Jede Woche in den Kalender', calOrder: 'Bestell-Erinnerung in den Kalender',
+    calHint: 'Die Datei öffnet deinen Kalender. Dort „Hinzufügen“ antippen. Öffnet sich nichts: die Datei bei den Downloads antippen.',
+    calNoArt: 'Kalender-Erinnerungen gehen in der installierten App, nicht in dieser Vorschau.',
+    calPast: 'Bestelltag ist schon da – bitte jetzt bestellen.',
+    calChg: 'Tag oder Uhrzeit wurden geändert: Wochen-Erinnerung neu in den Kalender holen und den alten Termin dort löschen.',
+    icsWeek: 'Spritze', icsWeekD: 'Zeit für deine wöchentliche Spritze.', icsOrder: 'Spritzen nachbestellen', icsOrderD: 'Neue Packung bestellen, damit sie rechtzeitig da ist.',
+    dua: 'Bittgebet um Heilung', duaRead: 'Ganz lesen', duaTitle: 'Vor der Spritze',
+    how1: 'Lege die Hand auf die Stelle, die schmerzt, und sprich dreimal:', how2: 'dann siebenmal:', how3: 'und bitte um Heilung:',
+    tl1: 'Bismillāh', tr1: '„Im Namen Allahs.“',
+    tl2: 'Aʿūdhu billāhi wa qudratihī min sharri mā ajidu wa uḥādhir', tr2: '„Ich suche Zuflucht bei Allah und Seiner Macht vor dem Übel dessen, was ich fühle und befürchte.“',
+    tl3: 'Adhhibil-ba’s, Rabban-nās, washfi antash-Shāfī, lā shifā’a illā shifā’uk, shifā’an lā yughādiru saqamā',
+    tr3: '„Nimm das Leiden fort, Herr der Menschen, und heile – Du bist der Heiler. Es gibt keine Heilung außer Deiner Heilung, eine Heilung, die keine Krankheit zurücklässt.“',
+    src2: 'Überliefert bei Muslim', src3: 'Überliefert bei Bukhari und Muslim (Wortlaut Muslim)', tap: 'Antippen zum Mitzählen', counted: '{n} von {m}',
+    hist: 'Verlauf', histEmpty: 'Hier erscheint jede Spritze, die du einträgst.', dose: 'Spritze', packIn: 'Neue Packung: +{n}', more: 'Alle anzeigen',
+    delEntry: 'Eintrag löschen', delQ: 'Löschen?', delOldN: 'Der Vorrat bleibt dabei gleich.', yes: 'Ja', no: 'Nein', deleted: 'Gelöscht.',
+    cont: 'Weiter', cancel: 'Abbrechen', close: 'Schließen', saveBtn: 'Speichern', logIt: 'Eintragen', logAnyway: 'Trotzdem eintragen', add: 'Hinzufügen',
+    logTitle: 'Spritze eintragen', date: 'Datum', time: 'Uhrzeit', site: 'Stelle (freiwillig)', lastSite: 'Letztes Mal: {s}',
+    sites: ['Bauch links', 'Bauch rechts', 'Oberschenkel links', 'Oberschenkel rechts', 'Oberarm links', 'Oberarm rechts'],
+    dup: 'Du hast schon am {d} eine Spritze eingetragen. Nur eintragen, wenn das eine weitere Spritze war.',
+    after: 'Danach ist die nächste Spritze am {d}.', gap: 'Abstand bis dahin: {n} Tage. Bei Unsicherheit bitte Ärztin, Arzt oder Apotheke fragen.',
+    badDate: 'Bitte Datum und Uhrzeit prüfen.', future: 'Dieser Zeitpunkt liegt in der Zukunft.', tooOld: 'Bitte ein Datum aus den letzten 60 Tagen wählen.',
+    logged: 'Eingetragen. Gute Besserung! Nächste: {d}', undo: 'Rückgängig', undone: 'Rückgängig gemacht.',
+    packTitle: 'Neue Packung', packQ: 'Wie viele Spritzen sind dazugekommen?', packed: 'Vorrat ist wieder voll: {c}.', less: 'Eine weniger', moreOne: 'Eine mehr',
+    ordSaved: 'Gemerkt: bestellt am {d}.',
+    set: 'Einstellungen', setup: 'Willkommen', setupIntro: 'Kurz einrichten – danach erinnert dich die App. Deine Einträge bleiben nur auf diesem Gerät.',
+    fName: 'Dein Name (freiwillig)', fMed: 'Name der Spritze (freiwillig)', fDay: 'An welchem Tag?', fTime: 'Um wie viel Uhr?',
+    fPack: 'Spritzen pro Packung', fStock: 'So viele hast du gerade', fRe: 'Ans Bestellen erinnern, wenn noch so viele Spritzen übrig sind', fLead: 'Lieferzeit in Tagen',
+    fLeadH: 'So viele Tage vorher sagt die App: jetzt bestellen.', fPrev: 'Nächste Spritze dann: {d}.', gapS: 'Abstand zur letzten Spritze: {n} Tage. Bei Unsicherheit bitte Ärztin, Arzt oder Apotheke fragen.', start: 'Los geht’s', saved: 'Gespeichert.',
+    disc: 'Diese App erinnert nur. Fragen zur Dosis oder zu Nebenwirkungen bitte an Ärztin, Arzt oder Apotheke.', priv: 'Deine Einträge bleiben nur auf diesem Gerät.',
+    bkOut: 'Sicherung speichern', bkIn: 'Sicherung laden', bkOk: 'Sicherung geladen.', bkBad: 'Diese Datei ist keine Sicherung dieser App.', dlNo: 'Speichern ist hier nicht möglich.',
+    bkNone: 'Noch keine Sicherung gespeichert – am besten ab und zu eine machen.', bkLast: 'Letzte Sicherung: {d}',
+    storeWarn: 'Achtung: Dieser Browser speichert hier nichts. Deine Einträge gehen beim Schließen verloren. Öffne die App vom Home-Bildschirm oder in einem normalen (nicht privaten) Fenster.',
+    langBtn: 'ع', langLbl: 'العربية', setLbl: 'Einstellungen', week: 'Diese Woche', dayInj: 'Spritzentag', dayDone: 'Spritze eingetragen', dayToday: 'heute'
+  },
+  ar: {
+    app: 'موعد حقنتي', hello: 'مرحبًا', helloN: 'مرحبًا يا {n}', next: 'الحقنة القادمة', nextM: 'الحقنة القادمة · {m}',
+    today: 'اليوم الساعة {t}', tomorrow: 'غدًا الساعة {t}', inDays: '{n} · الساعة {t}', at: 'الساعة {t}',
+    due: 'حان وقت حقنتك', late: 'لم تُسجَّل بعد – موعدها كان {d}', missed: 'لم تُسجَّل أي حقنة منذ {d}.',
+    log: 'سجّلي الحقنة', last: 'آخر حقنة: {d}', never: 'لم تُسجَّل أي حقنة بعد',
+    stock: 'المخزون', left: 'باقي <b>{n}</b> من {m}', trayLbl: 'باقي {c} من {m}',
+    ok: 'تكفي حتى {d}.', okS: 'اطلبي العبوة القادمة في موعد أقصاه {d}.', okSame: 'اطلبي العبوة القادمة في هذا اليوم كحدٍّ أقصى.',
+    soon: 'اطلبي قريبًا – بقيت {c}.', soonS: 'اطلبي في موعد أقصاه {d} لتصلك العبوة في الوقت.',
+    now: 'اطلبي الآن – بقيت {c} فقط.', nowToday: 'اطلبي اليوم – بقيت {c}.', nowS: 'ستحتاجين العبوة الجديدة يوم {d}.',
+    late2: 'اطلبي الآن – موعد الطلب كان {d}.',
+    empty: 'لم تبقَ أي حقنة.', emptyS: 'سجّلي العبوة الجديدة عند وصولها.',
+    ordered: 'تم الطلب في {d}.', orderedS: 'عند وصولها اضغطي «عبوة جديدة».',
+    orderBtn: 'طلبتُها', orderUndo: 'لم أطلبها بعد', pack: 'عبوة جديدة',
+    rem: 'التذكيرات', remTxt: 'يذكّرك التقويم في الوقت المحدد حتى لو كان التطبيق مغلقًا.',
+    calWeek: 'تذكير أسبوعي في التقويم', calOrder: 'تذكير الطلب في التقويم',
+    calHint: 'يفتح الملف التقويم، ثم اضغطي «إضافة». إن لم يُفتح شيء: افتحي الملف من التنزيلات.',
+    calNoArt: 'تذكيرات التقويم تعمل في التطبيق المثبّت، وليس في هذه المعاينة.',
+    calPast: 'حان موعد الطلب – اطلبي الآن.',
+    calChg: 'غيّرتِ اليوم أو الساعة: أضيفي التذكير الأسبوعي من جديد واحذفي الموعد القديم من التقويم.',
+    icsWeek: 'الحقنة', icsWeekD: 'حان وقت حقنتك الأسبوعية.', icsOrder: 'طلب الحقن', icsOrderD: 'اطلبي عبوة جديدة لتصلك في الوقت.',
+    dua: 'دعاء الشفاء', duaRead: 'اقرئي الدعاء كاملًا', duaTitle: 'قبل الحقنة',
+    how1: 'ضعي يدك على موضع الألم وقولي ثلاثًا:', how2: 'ثم قولي سبع مرات:', how3: 'وادعي بالشفاء:',
+    tl1: '', tr1: '', tl2: '', tr2: '', tl3: '', tr3: '',
+    src2: 'رواه مسلم', src3: 'متفق عليه، واللفظ لمسلم', tap: 'اضغطي للعدّ', counted: '{n} من {m}',
+    hist: 'السجل', histEmpty: 'ستظهر هنا كل حقنة تسجّلينها.', dose: 'حقنة', packIn: 'عبوة جديدة: +{n}', more: 'عرض الكل',
+    delEntry: 'حذف هذا الإدخال', delQ: 'حذف؟', delOldN: 'المخزون لن يتغيّر.', yes: 'نعم', no: 'لا', deleted: 'تم الحذف.',
+    cont: 'متابعة', cancel: 'إلغاء', close: 'إغلاق', saveBtn: 'حفظ', logIt: 'تسجيل', logAnyway: 'تسجيل على أي حال', add: 'إضافة',
+    logTitle: 'تسجيل الحقنة', date: 'التاريخ', time: 'الساعة', site: 'موضع الحقن (اختياري)', lastSite: 'المرة السابقة: {s}',
+    sites: ['البطن – يسار', 'البطن – يمين', 'الفخذ الأيسر', 'الفخذ الأيمن', 'الذراع اليسرى', 'الذراع اليمنى'],
+    dup: 'سجّلتِ حقنة يوم {d}. سجّلي فقط إذا كانت هذه حقنة أخرى.',
+    after: 'بعدها تكون الحقنة القادمة يوم {d}.', gap: 'المدة حتى ذلك: {n} أيام. إن لم تكوني متأكدة فاسألي الطبيب أو الصيدلية.',
+    badDate: 'يرجى التحقق من التاريخ والساعة.', future: 'هذا الوقت في المستقبل.', tooOld: 'اختاري تاريخًا من آخر 60 يومًا.',
+    logged: 'تم التسجيل. شفاكِ الله! القادمة: {d}', undo: 'تراجع', undone: 'تم التراجع.',
+    packTitle: 'عبوة جديدة', packQ: 'كم حقنة وصلت؟', packed: 'المخزون ممتلئ من جديد: {c}.', less: 'واحدة أقل', moreOne: 'واحدة أكثر',
+    ordSaved: 'تم الحفظ: طُلبت في {d}.',
+    set: 'الإعدادات', setup: 'أهلًا بكِ', setupIntro: 'إعداد سريع، وبعده يذكّرك التطبيق. بياناتك تبقى على هذا الجهاز فقط.',
+    fName: 'اسمك (اختياري)', fMed: 'اسم الدواء (اختياري)', fDay: 'في أي يوم؟', fTime: 'في أي ساعة؟',
+    fPack: 'عدد الحقن في العبوة', fStock: 'عدد الحقن الموجودة الآن', fRe: 'التذكير بالطلب عندما يتبقى هذا العدد من الحقن', fLead: 'مدة التوصيل بالأيام',
+    fLeadH: 'قبل هذه المدة يقول التطبيق: اطلبي الآن.', fPrev: 'الحقنة القادمة عندها: {d}.', gapS: 'المدة منذ آخر حقنة: {n} أيام. إن لم تكوني متأكدة فاسألي الطبيب أو الصيدلية.', start: 'لنبدأ', saved: 'تم الحفظ.',
+    disc: 'هذا التطبيق للتذكير فقط. للأسئلة عن الجرعة أو الآثار الجانبية راجعي الطبيب أو الصيدلية.', priv: 'بياناتك تبقى على هذا الجهاز فقط.',
+    bkOut: 'حفظ نسخة احتياطية', bkIn: 'استعادة نسخة', bkOk: 'تمت الاستعادة.', bkBad: 'هذا الملف ليس نسخة من هذا التطبيق.', dlNo: 'الحفظ غير ممكن هنا.',
+    bkNone: 'لا توجد نسخة احتياطية بعد – يُفضَّل حفظ نسخة من حين لآخر.', bkLast: 'آخر نسخة احتياطية: {d}',
+    storeWarn: 'تنبيه: هذا المتصفح لا يحفظ شيئًا هنا، وستضيع بياناتك عند الإغلاق. افتحي التطبيق من الشاشة الرئيسية أو في نافذة عادية (غير خاصة).',
+    langBtn: 'De', langLbl: 'Deutsch', setLbl: 'الإعدادات', week: 'هذا الأسبوع', dayInj: 'يوم الحقنة', dayDone: 'سُجّلت الحقنة', dayToday: 'اليوم'
+  }
+};
+const T = (k, v = {}) => String(L[S.lang][k] ?? L.de[k] ?? k).replace(/\{(\w+)\}/g, (_, x) => (v[x] ?? ''));
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const loc = () => (S.lang === 'ar' ? 'ar-u-nu-latn' : 'de-DE');
+const fmt = (d, o) => new Intl.DateTimeFormat(loc(), o).format(d);
+const fLong = (d) => fmt(d, { weekday: 'long', day: 'numeric', month: 'long' });
+const fShort = (d) => fmt(d, { weekday: 'short', day: 'numeric', month: 'long' });
+const fTime = (d) => fmt(d, { hour: '2-digit', minute: '2-digit', hour12: false });
+const fWhen = (d) => fLong(d) + (S.lang === 'ar' ? '، ' : ', ') + fTime(d);
+const wdName = (i, style = 'long') => fmt(new Date(2024, 0, 7 + i), { weekday: style }); // 7.1.2024 = Sonntag
+function cnt(n) { // „2 Spritzen“ / „حقنتان“
+  if (S.lang === 'ar') return n === 0 ? 'لا حقن' : n === 1 ? 'حقنة واحدة' : n === 2 ? 'حقنتان' : n <= 10 ? n + ' حقن' : n + ' حقنة';
+  return n + ' ' + (n === 1 ? 'Spritze' : 'Spritzen');
+}
+function inDays(n) {
+  if (S.lang === 'ar') return n === 2 ? 'بعد يومين' : n <= 10 ? 'بعد ' + n + ' أيام' : 'بعد ' + n + ' يومًا';
+  return 'In ' + n + ' Tagen';
+}
+
+/* ================= Termine ================= */
+const hm = (s) => { const m = /^(\d{1,2}):(\d{2})$/.exec(s || ''); return m ? [+m[1], +m[2]] : [19, 0]; };
+const sod = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+const at = (d, h, mi) => new Date(d.getFullYear(), d.getMonth(), d.getDate(), h, mi);
+const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n, d.getHours(), d.getMinutes());
+/** erster Termin (Wochentag + Uhrzeit) am oder nach t */
+function slotFrom(t, wd = S.wd, time = S.time) {
+  const [h, mi] = hm(time);
+  let c = new Date(t.getFullYear(), t.getMonth(), t.getDate() + ((wd - t.getDay() + 7) % 7), h, mi);
+  if (c < t) c = at(addDays(sod(c), 7), h, mi);
+  return c;
+}
+/** der Termin, zu dem eine Spritze gehört (nächstgelegener) */
+function slotOf(t, wd = S.wd, time = S.time) {
+  const a = slotFrom(t, wd, time); const [h, mi] = hm(time); const b = at(addDays(sod(a), -7), h, mi);
+  return (a - t) < (t - b) ? a : b;
+}
+const doses = () => S.log.filter((x) => x.k === 'dose').sort((a, b) => a.t - b.t);
+/** nächster Termin nach der letzten Spritze; ist er schon über 3,5 Tage vorbei, gilt der nächste kommende */
+function nextInfo(now, wd = S.wd, time = S.time) {
+  const ds = doses(); const [h, mi] = hm(time);
+  const raw = ds.length ? at(addDays(sod(slotOf(new Date(ds[ds.length - 1].t), wd, time)), 7), h, mi) : slotFrom(sod(now), wd, time);
+  if (now - raw > 3.5 * DAY) return { n: slotFrom(sod(now), wd, time), missed: raw };
+  return { n: raw, missed: null };
+}
+function status(now) {
+  const { n, missed } = nextInfo(now);
+  if (now >= n) return { n, missed, k: now - n > DAY ? 'late' : 'due' };
+  const days = Math.round((sod(n) - sod(now)) / DAY);
+  return { n, missed, k: days === 0 ? 'today' : days === 1 ? 'tomorrow' : 'days', days };
+}
+/** Vorrat: bis wann reicht er, wann bestellen */
+function plan(now) {
+  const n = nextInfo(now).n, k = Math.max(0, S.stock);
+  const needNew = addDays(n, 7 * k); // erste Spritze ohne Vorrat
+  const lastOk = k > 0 ? addDays(n, 7 * (k - 1)) : null;
+  const orderBy = sod(addDays(needNew, -S.lead));
+  let lvl = 'ok';
+  if (k <= 0) lvl = 'empty';
+  else if (k === 1 || now >= orderBy) lvl = 'now';
+  else if (k <= S.reorderAt || now >= addDays(orderBy, -7)) lvl = 'soon';
+  return { n, k, needNew, lastOk, orderBy, lvl };
+}
+
+/* ================= Zeichnung ================= */
+function syringe(full, i) {
+  const pl = full ? 0 : 20; // benutzt: Kolben ganz hineingedrückt
+  return `<div class="syr${full ? '' : ' used'}" data-i="${i}"><svg viewBox="0 0 44 160" aria-hidden="true">
+    <ellipse class="sh" cx="22" cy="155" rx="14" ry="3"/>
+    <rect class="pl" x="9" y="${2 + pl}" width="26" height="7" rx="3.5"/><rect class="pl" x="19" y="${8 + pl}" width="6" height="${26 - pl}"/>
+    <rect class="fl" x="4" y="33" width="36" height="6" rx="3"/>
+    <rect class="ba" x="11" y="38" width="22" height="84" rx="7"/>
+    ${full ? '<rect class="liq" x="13.5" y="58" width="17" height="61" rx="5"/><rect class="gl" x="15.5" y="62" width="3" height="52" rx="1.5"/>' : ''}
+    ${[52, 64, 76, 88, 100, 112].map((y) => `<path class="tk" d="M11 ${y}h5"/>`).join('')}
+    <path class="hub" d="M15 122h14l-4 9h-6z"/>
+    <rect class="cap" x="19.5" y="130" width="5" height="22" rx="2.5"/>
+    ${full ? '' : '<circle class="ck" cx="22" cy="80" r="9"/><path d="M17.5 80.5l3 3 6-6" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>'}
+  </svg></div>`;
+}
+const icoSyr = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m18 2 4 4M17 7l3-3M19 9 9 19l-4 1 1-4L16 6zM14 8l2 2M11 11l2 2M3 21l3-3"/></svg>';
+const icoBox = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>';
+
+/* ================= Anzeige ================= */
+const $ = (id) => document.getElementById(id);
+let showAll = false, arrive = 0, calNoteKey = '';
+function render() {
+  const now = new Date();
+  document.documentElement.lang = S.lang; document.documentElement.dir = S.lang === 'ar' ? 'rtl' : 'ltr';
+  document.title = T('app');
+  $('appname').textContent = T('app');
+  $('langbtn').textContent = T('langBtn'); $('langbtn').setAttribute('aria-label', T('langLbl'));
+  $('setbtn').setAttribute('aria-label', T('setLbl'));
+  $('hello').textContent = S.name ? T('helloN', { n: S.name }) : T('hello');
+  if (!storeOk) showWarn();
+  // nächster Termin
+  const st = status(now), n = st.n, t = fTime(n);
+  $('nextlab').textContent = S.med ? T('nextM', { m: S.med }) : T('next');
+  $('nextday').textContent = fLong(n);
+  $('nextrel').textContent = st.k === 'today' ? T('today', { t }) : st.k === 'tomorrow' ? T('tomorrow', { t }) : st.k === 'days' ? T('inDays', { n: inDays(st.days), t }) : T('at', { t });
+  const pill = $('nextpill');
+  const ptxt = st.k === 'due' ? T('due') : st.k === 'late' ? T('late', { d: fShort(n) }) : st.missed ? T('missed', { d: fShort(st.missed) }) : '';
+  pill.hidden = !ptxt; pill.textContent = ptxt;
+  // Woche
+  const mon = addDays(sod(now), -((now.getDay() + 6) % 7));
+  const doneDays = new Set(doses().map((d) => sod(new Date(d.t)).getTime()));
+  $('week').setAttribute('aria-label', T('week'));
+  $('week').innerHTML = [0, 1, 2, 3, 4, 5, 6].map((i) => {
+    const d = addDays(mon, i), done = doneDays.has(d.getTime()), inj = d.getDay() === S.wd, today = d.getTime() === sod(now).getTime();
+    const lbl = [fmt(d, { weekday: 'long', day: 'numeric', month: 'long' }), today ? T('dayToday') : '', inj ? T('dayInj') : '', done ? T('dayDone') : ''].filter(Boolean).join(', ');
+    return `<li class="day${inj ? ' inj' : ''}${today ? ' today' : ''}${done ? ' done' : ''}" aria-label="${esc(lbl)}"><span aria-hidden="true">${esc(fmt(d, { weekday: 'narrow' }))}</span><i aria-hidden="true">${done ? '✓' : d.getDate()}</i></li>`;
+  }).join('');
+  $('logbtn').textContent = T('log');
+  const ds = doses(); const last = ds[ds.length - 1];
+  $('lastline').textContent = last ? T('last', { d: fShort(new Date(last.t)) + ' · ' + fTime(new Date(last.t)) }) : T('never');
+  // Vorrat
+  const p = plan(now), slots = Math.max(S.pack, S.cap, p.k);
+  $('stockh').textContent = T('stock');
+  $('count').innerHTML = T('left', { n: p.k, m: slots });
+  const tray = $('tray');
+  tray.style.setProperty('--n', Math.min(slots, 8));
+  tray.innerHTML = Array.from({ length: slots }, (_, i) => syringe(i < p.k, i)).join('');
+  tray.setAttribute('aria-label', T('trayLbl', { c: cnt(p.k), m: slots }));
+  if (arrive) { tray.querySelectorAll('.syr:not(.used)').forEach((el, i) => { if (i >= p.k - arrive) el.classList.add('arriving'); }); arrive = 0; }
+  const box = $('state');
+  let big, small, cls = p.lvl;
+  const orderToday = sod(now).getTime() === p.orderBy.getTime(), orderPast = sod(now) > p.orderBy;
+  if (S.ordered && p.lvl === 'empty') { big = T('empty'); small = T('ordered', { d: fShort(new Date(S.ordered)) }) + ' ' + T('orderedS'); }
+  else if (S.ordered) { cls = 'ordered'; big = T('ordered', { d: fShort(new Date(S.ordered)) }); small = T('orderedS'); }
+  else if (p.lvl === 'ok') { big = T('ok', { d: fLong(p.lastOk) }); small = sod(p.lastOk).getTime() === p.orderBy.getTime() ? T('okSame') : T('okS', { d: fLong(p.orderBy) }); }
+  else if (p.lvl === 'soon') { big = T('soon', { c: cnt(p.k) }); small = T('soonS', { d: fLong(p.orderBy) }); }
+  else if (p.lvl === 'now') { big = orderPast && p.k > 1 ? T('late2', { d: fShort(p.orderBy) }) : orderToday && p.k > 1 ? T('nowToday', { c: cnt(p.k) }) : T('now', { c: cnt(p.k) }); small = T('nowS', { d: fLong(p.needNew) }); }
+  else { big = T('empty'); small = T('emptyS'); }
+  box.className = 'state ' + cls;
+  box.innerHTML = `${esc(big)}<small>${esc(small)}</small>`;
+  $('orderbtn').textContent = S.ordered ? T('orderUndo') : T('orderBtn');
+  $('packbtn').textContent = T('pack');
+  // Erinnerungen
+  $('remh').textContent = T('rem'); $('remtxt').textContent = T('remTxt');
+  $('calweektx').textContent = T('calWeek'); $('calordertx').textContent = T('calOrder');
+  const chg = $('calchg'); chg.hidden = !(S.calFor && S.calFor !== S.wd + '@' + S.time); chg.textContent = T('calChg');
+  const cn = $('calnote'); cn.hidden = !calNoteKey; cn.textContent = calNoteKey ? T(calNoteKey) : '';
+  // Bittgebet
+  $('duah').textContent = T('dua'); $('duabtn').textContent = T('duaRead');
+  // Verlauf
+  $('histh').textContent = T('hist');
+  const items = S.log.slice().sort((a, b) => b.t - a.t);
+  const shown = showAll ? items : items.slice(0, 6);
+  $('hist').innerHTML = shown.length ? shown.map((x) => {
+    const d = new Date(x.t);
+    const title = x.k === 'dose' ? T('dose') : T('packIn', { n: x.n });
+    const sub = fShort(d) + ' · ' + fTime(d) + (x.k === 'dose' && x.site != null && L[S.lang].sites[x.site] ? ' · ' + L[S.lang].sites[x.site] : '');
+    return `<li data-id="${esc(x.id)}"><span class="dot">${x.k === 'dose' ? icoSyr : icoBox}</span><span class="tx"><b>${esc(title)}</b><span>${esc(sub)}</span></span><button class="del" type="button" data-del="${esc(x.id)}" aria-label="${esc(T('delEntry') + ': ' + title + ', ' + sub)}">×</button></li>`;
+  }).join('') : `<li class="empty">${esc(T('histEmpty'))}</li>`;
+  $('morebtn').hidden = showAll || items.length <= 6; $('morebtn').textContent = T('more');
+  // Fuß
+  $('disc').textContent = T('disc'); $('priv').textContent = T('priv');
+  $('bkout').textContent = T('bkOut'); $('bkinbtn').textContent = T('bkIn');
+  $('bkline').textContent = S.bk ? T('bkLast', { d: fShort(new Date(S.bk)) }) : T('bkNone');
+}
+
+/* ================= Blätter (Dialoge) ================= */
+let lastFocus = null, sheetLocked = false;
+function openSheet(title, body, foot, locked) {
+  if (!$('sbg').hidden && document.activeElement && $('sheet').contains(document.activeElement)) { /* Blatt wechselt: Fokus-Rückweg behalten */ } else lastFocus = document.activeElement;
+  sheetLocked = !!locked;
+  $('toast').hidden = true;
+  $('sheet').innerHTML = `<div class="sh-h"><h3 id="shtitle" tabindex="-1">${esc(title)}</h3>${locked ? '' : `<button class="x" type="button" data-x aria-label="${esc(T('close'))}">✕</button>`}</div><div class="sh-b">${body}</div>${foot ? `<div class="sh-f">${foot}</div>` : ''}`;
+  $('sbg').hidden = false; document.body.style.overflow = 'hidden';
+  $('sheet').scrollTop = 0;
+  // Fokus auf die Überschrift (für Bildschirmleser), ohne Tastatur zu öffnen – nur wenn noch nichts im Blatt fokussiert ist
+  setTimeout(() => { const h = $('shtitle'); if (h && !$('sheet').contains(document.activeElement)) h.focus({ preventScroll: true }); }, 60);
+}
+function closeSheet(force) {
+  if (sheetLocked && !force) return;
+  $('sbg').hidden = true; $('sheet').innerHTML = ''; document.body.style.overflow = ''; sheetLocked = false;
+  if (lastFocus && document.body.contains(lastFocus)) lastFocus.focus({ preventScroll: true }); lastFocus = null;
+}
+
+/* Bittgebet (vor der Spritze oder zum Lesen) */
+function duaHtml() {
+  const dots = (n, id) => `<span class="dots" data-dots="${id}" aria-hidden="true">${'<i></i>'.repeat(n)}</span>`;
+  const line = (k, cls) => (T(k) ? `<p class="${cls}">${esc(T(k))}</p>` : '');
+  return `<div class="dua"><svg class="star" viewBox="0 0 48 48" aria-hidden="true"><path fill="currentColor" d="M30 6a18 18 0 1 0 12 30 15 15 0 1 1-12-30z"/><path fill="currentColor" d="m36 14 1.6 3.4 3.7.5-2.7 2.6.7 3.7-3.3-1.8-3.3 1.8.7-3.7-2.7-2.6 3.7-.5z"/></svg>
+    <p class="how">${esc(T('how1'))}</p>
+    <button class="dua-tap" type="button" data-count="a" data-max="3" aria-describedby="live"><span class="ar" lang="ar">بِسْمِ اللَّهِ</span>${dots(3, 'a')}</button>
+    ${line('tl1', 'tl')}${line('tr1', 'tr')}
+    <p class="how">${esc(T('how2'))}</p>
+    <button class="dua-tap" type="button" data-count="b" data-max="7" aria-describedby="live"><span class="ar" lang="ar">أَعُوذُ بِاللَّهِ وَقُدْرَتِهِ مِنْ شَرِّ مَا أَجِدُ وَأُحَاذِرُ</span>${dots(7, 'b')}</button>
+    ${line('tl2', 'tl')}${line('tr2', 'tr')}<p class="src">${esc(T('src2'))} · ${esc(T('tap'))}</p>
+    <div class="sep"></div>
+    <p class="how">${esc(T('how3'))}</p>
+    <span class="ar big" lang="ar">أَذْهِبِ الْبَاسَ، رَبَّ النَّاسِ، وَاشْفِ أَنْتَ الشَّافِي، لَا شِفَاءَ إِلَّا شِفَاؤُكَ، شِفَاءً لَا يُغَادِرُ سَقَمًا</span>
+    ${line('tl3', 'tl')}${line('tr3', 'tr')}<p class="src">${esc(T('src3'))}</p></div>`;
+}
+function openDua(thenLog) {
+  openSheet(thenLog ? T('duaTitle') : T('dua'), duaHtml(),
+    thenLog ? `<button class="btn" type="button" data-x>${esc(T('cancel'))}</button><button class="btn main" type="button" id="duanext">${esc(T('cont'))}</button>`
+      : `<button class="btn main" type="button" data-x>${esc(T('close'))}</button>`);
+  if (thenLog) $('duanext').onclick = () => openLog();
+}
+
+/* Spritze eintragen */
+const pad = (x) => String(x).padStart(2, '0');
+const dateVal = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const timeVal = (d) => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+function openLog() {
+  const now = new Date(); const ds = doses(); const last = ds[ds.length - 1];
+  const sites = L[S.lang].sites;
+  const dup = last && now - last.t < 5 * DAY && now - last.t > -DAY;
+  const lastSite = last && last.site != null && sites[last.site] ? `<p class="hint">${esc(T('lastSite', { s: sites[last.site] }))}</p>` : '';
+  openSheet(T('logTitle'), `${dup ? `<p class="box warn">${esc(T('dup', { d: fShort(new Date(last.t)) + ' · ' + fTime(new Date(last.t)) }))}</p>` : ''}
+    <div class="g2"><label class="fld"><span>${esc(T('date'))}</span><input type="date" id="l-date" value="${dateVal(now)}" max="${dateVal(addDays(now, 1))}" required></label>
+    <label class="fld"><span>${esc(T('time'))}</span><input type="time" id="l-time" value="${timeVal(now)}" required></label></div>
+    <div class="fld"><span id="l-sitelbl">${esc(T('site'))}</span><div class="chips" id="l-site" role="group" aria-labelledby="l-sitelbl">${sites.map((s, i) => `<button class="chip" type="button" data-site="${i}" aria-pressed="false">${esc(s)}</button>`).join('')}</div></div>
+    ${lastSite}<p class="box info" id="l-prev" aria-live="polite"></p>`,
+  `<button class="btn" type="button" data-x>${esc(T('cancel'))}</button><button class="btn main" type="button" id="logsave">${esc(dup ? T('logAnyway') : T('logIt'))}</button>`);
+  let site = null;
+  $('l-site').onclick = (e) => { const b = e.target.closest('[data-site]'); if (!b) return; site = site === +b.dataset.site ? null : +b.dataset.site; $('l-site').querySelectorAll('.chip').forEach((c) => c.setAttribute('aria-pressed', String(+c.dataset.site === site))); };
+  const read = () => {
+    const dm = /^(\d{4})-(\d{2})-(\d{2})$/.exec($('l-date').value), tm = /^(\d{1,2}):(\d{2})/.exec($('l-time').value);
+    if (!dm || !tm) return { err: T('badDate') };
+    const t = new Date(+dm[1], +dm[2] - 1, +dm[3], +tm[1], +tm[2]);
+    if (Number.isNaN(t.getTime())) return { err: T('badDate') };
+    if (t - Date.now() > 12 * 3600e3) return { err: T('future') };
+    if (Date.now() - t > 60 * DAY) return { err: T('tooOld') };
+    return { t };
+  };
+  const preview = () => {
+    const r = read(), el = $('l-prev');
+    if (r.err) { el.className = 'box err'; el.textContent = r.err; return r; }
+    const [h, mi] = hm(S.time); const nx = at(addDays(sod(slotOf(r.t)), 7), h, mi);
+    const gap = Math.round((sod(nx) - sod(r.t)) / DAY);
+    el.className = 'box info';
+    el.textContent = T('after', { d: fWhen(nx) }) + (gap < 6 || gap > 8 ? ' ' + T('gap', { n: gap }) : '');
+    return r;
+  };
+  $('l-date').oninput = preview; $('l-time').oninput = preview; preview();
+  $('logsave').onclick = () => {
+    const r = preview(); if (r.err) return;
+    const edited = $('l-date').value !== dateVal(now) || $('l-time').value !== timeVal(now);
+    const entry = { id: uid(), k: 'dose', t: edited ? r.t.getTime() : Date.now(), site };
+    const prev = { stock: S.stock };
+    S.log.push(entry); S.stock = Math.max(0, S.stock - 1);
+    const ok = save();
+    closeSheet();
+    const leaving = $('tray').querySelectorAll('.syr:not(.used)');
+    const el = leaving[leaving.length - 1];
+    const done = () => {
+      render(); if (!ok) return;
+      const nx = nextInfo(new Date()).n;
+      toast(T('logged', { d: fShort(nx) + ' · ' + fTime(nx) }), T('undo'), () => { S.log = S.log.filter((x) => x.id !== entry.id); S.stock = prev.stock; save(); render(); toast(T('undone')); });
+    };
+    if (el && !matchMedia('(prefers-reduced-motion: reduce)').matches) { el.classList.add('leaving'); setTimeout(done, 650); } else done();
+  };
+}
+
+/* Neue Packung */
+function openPack() {
+  let n = S.pack;
+  openSheet(T('packTitle'), `<p class="hint" style="margin:0 0 12px">${esc(T('packQ'))}</p>
+    <div class="step"><button type="button" id="p-minus" aria-label="${esc(T('less'))}">−</button><output id="p-n" aria-live="polite">${esc(n)}</output><button type="button" id="p-plus" aria-label="${esc(T('moreOne'))}">+</button></div>`,
+  `<button class="btn" type="button" data-x>${esc(T('cancel'))}</button><button class="btn main" type="button" id="packsave">${esc(T('add'))}</button>`);
+  const upd = () => { $('p-n').textContent = n; };
+  $('p-minus').onclick = () => { n = Math.max(1, n - 1); upd(); };
+  $('p-plus').onclick = () => { n = Math.min(60, n + 1); upd(); };
+  $('packsave').onclick = () => {
+    const entry = { id: uid(), k: 'pack', t: Date.now(), n };
+    const prev = { stock: S.stock, ordered: S.ordered, cap: S.cap };
+    S.log.push(entry); S.stock = Math.min(200, S.stock + n); S.cap = Math.max(S.pack, S.stock); S.ordered = null;
+    const ok = save();
+    arrive = n; closeSheet(); render();
+    if (ok) toast(T('packed', { c: cnt(S.stock) }), T('undo'), () => { S.log = S.log.filter((x) => x.id !== entry.id); S.stock = prev.stock; S.ordered = prev.ordered; S.cap = prev.cap; save(); render(); toast(T('undone')); });
+  };
+}
+
+/* Einstellungen / Einrichtung */
+function openSettings(first, draft) {
+  const v = draft || { name: S.name, med: S.med, wd: S.wd, time: S.time, pack: S.pack, stock: S.stock, re: S.reorderAt, lead: S.lead };
+  const days = [1, 2, 3, 4, 5, 6, 0];
+  openSheet(first ? T('setup') : T('set'), `${first ? `<p class="intro">${esc(T('setupIntro'))}</p>
+    <div class="introrow"><button class="btn" type="button" id="s-lang">${esc(T('langLbl'))}</button><button class="btn" type="button" id="s-bk">${esc(T('bkIn'))}</button></div>` : ''}
+    <label class="fld"><span>${esc(T('fName'))}</span><input type="text" id="s-name" value="${esc(v.name)}" autocomplete="given-name" maxlength="40"></label>
+    <label class="fld"><span>${esc(T('fMed'))}</span><input type="text" id="s-med" value="${esc(v.med)}" maxlength="40"></label>
+    <div class="fld"><span id="s-wdlbl">${esc(T('fDay'))}</span><div class="chips wdays" id="s-wd" role="group" aria-labelledby="s-wdlbl">${days.map((d) => `<button class="chip" type="button" data-wd="${d}" aria-pressed="${d === v.wd}" aria-label="${esc(wdName(d))}">${esc(wdName(d, S.lang === 'ar' ? 'long' : 'short'))}</button>`).join('')}</div></div>
+    <label class="fld"><span>${esc(T('fTime'))}</span><input type="time" id="s-time" value="${esc(v.time)}"></label>
+    <p class="box info" id="s-prev" aria-live="polite"></p>
+    <div class="g2"><label class="fld"><span>${esc(T('fPack'))}</span><input type="number" id="s-pack" min="1" max="52" inputmode="numeric" value="${esc(v.pack)}"></label>
+    <label class="fld"><span>${esc(T('fStock'))}</span><input type="number" id="s-stock" min="0" max="200" inputmode="numeric" value="${esc(v.stock)}"></label></div>
+    <label class="fld"><span>${esc(T('fRe'))}</span><input type="number" id="s-re" min="1" max="10" inputmode="numeric" value="${esc(v.re)}"></label>
+    <label class="fld"><span>${esc(T('fLead'))}</span><input type="number" id="s-lead" min="0" max="60" inputmode="numeric" value="${esc(v.lead)}"></label>
+    <p class="hint">${esc(T('fLeadH'))}</p>`,
+  `${first ? '' : `<button class="btn" type="button" data-x>${esc(T('cancel'))}</button>`}<button class="btn main" type="button" id="setsave">${esc(first ? T('start') : T('saveBtn'))}</button>`, first);
+  let wd = v.wd;
+  const timeOk = () => (/^([01]?\d|2[0-3]):[0-5]\d$/.test($('s-time').value) ? $('s-time').value : S.time);
+  const prev = () => {
+    const nx = nextInfo(new Date(), wd, timeOk()).n; const ds = doses(); const last = ds[ds.length - 1];
+    let txt = T('fPrev', { d: fWhen(nx) });
+    if (last) { const gap = Math.round((sod(nx) - sod(new Date(last.t))) / DAY); if (gap < 6 || gap > 8) txt += ' ' + T('gapS', { n: gap }); }
+    $('s-prev').textContent = txt;
+  };
+  $('s-wd').onclick = (e) => { const b = e.target.closest('[data-wd]'); if (!b) return; wd = +b.dataset.wd; $('s-wd').querySelectorAll('.chip').forEach((c) => c.setAttribute('aria-pressed', String(+c.dataset.wd === wd))); prev(); };
+  $('s-time').oninput = prev; prev();
+  const packIn = $('s-pack'), stockIn = $('s-stock');
+  if (first) packIn.oninput = () => { stockIn.value = packIn.value; };
+  const grab = () => ({ name: $('s-name').value, med: $('s-med').value, wd, time: $('s-time').value, pack: packIn.value, stock: stockIn.value, re: $('s-re').value, lead: $('s-lead').value });
+  if (first) {
+    $('s-lang').onclick = () => { const g = grab(); S.lang = S.lang === 'ar' ? 'de' : 'ar'; save(); render(); openSettings(true, g); };
+    $('s-bk').onclick = () => $('bkin').click();
+  }
+  $('setsave').onclick = () => {
+    const int = (val, lo, hi, d) => { const x = parseInt(val, 10); return Number.isFinite(x) ? Math.min(hi, Math.max(lo, x)) : d; };
+    const g = grab();
+    S.name = g.name.trim().slice(0, 40); S.med = g.med.trim().slice(0, 40); S.wd = wd; S.time = timeOk();
+    S.pack = int(g.pack, 1, 52, S.pack); S.stock = int(g.stock, 0, 200, S.stock); S.cap = Math.max(S.pack, S.stock);
+    S.reorderAt = int(g.re, 1, 10, S.reorderAt); S.lead = int(g.lead, 0, 60, S.lead);
+    S.setup = true; const ok = save(); closeSheet(true); render(); if (ok) toast(T('saved'));
+  };
+}
+
+/* Kalender (.ics) */
+const icsEsc = (s) => String(s).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\n/g, '\\n');
+const stamp = (d, utc) => (utc
+  ? `${d.getUTCFullYear()}${pad(d.getUTCMonth() + 1)}${pad(d.getUTCDate())}T${pad(d.getUTCHours())}${pad(d.getUTCMinutes())}00Z`
+  : `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}T${pad(d.getHours())}${pad(d.getMinutes())}00`);
+function fold(line) { // höchstens 75 Bytes je Zeile (RFC 5545)
+  const enc = new TextEncoder(); let out = '', cur = '', len = 0;
+  for (const ch of line) { const b = enc.encode(ch).length; if (len + b > 74) { out += cur + '\r\n '; cur = ''; len = 1; } cur += ch; len += b; }
+  return out + cur;
+}
+function ics(ev) {
+  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Meine Spritze//DE', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'BEGIN:VEVENT',
+    'UID:' + ev.uid + '@meine-spritze', 'SEQUENCE:' + (ev.seq || 0), 'DTSTAMP:' + stamp(new Date(), true), 'DTSTART:' + stamp(ev.start), 'DURATION:PT15M'];
+  if (ev.rrule) lines.push('RRULE:' + ev.rrule);
+  lines.push('SUMMARY:' + icsEsc(ev.title), 'DESCRIPTION:' + icsEsc(ev.desc), 'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + icsEsc(ev.title), 'TRIGGER:PT0M', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR');
+  return lines.map(fold).join('\r\n') + '\r\n';
+}
+const isArtifact = () => !!(window.claude && typeof window.claude.use === 'function');
+async function download(name, data, type) {
+  if (isArtifact()) {
+    try { const d = await window.claude.use('downloads'); if (!d) throw new Error('none'); await d.save({ filename: name, data: new Blob([data], { type }) }); return true; }
+    catch (e) { if (!e || e.code !== 'declined') toast(/\.ics$/.test(name) ? T('calNoArt') : T('dlNo')); return false; }
+  }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data], { type })); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); return true;
+}
+async function calWeek() {
+  const start = nextInfo(new Date()).n;
+  const seq = S.calSeq + 1;
+  const ok = await download('Spritze-jede-Woche.ics', ics({ uid: 'woche', seq, start, rrule: 'FREQ=WEEKLY', title: T('icsWeek'), desc: T('icsWeekD') }), 'text/calendar;charset=utf-8');
+  if (ok) { S.calSeq = seq; S.calFor = S.wd + '@' + S.time; save(); calNoteKey = 'calHint'; render(); }
+}
+async function calOrder() {
+  const p = plan(new Date());
+  const start = new Date(p.orderBy.getFullYear(), p.orderBy.getMonth(), p.orderBy.getDate(), 10, 0);
+  if (start <= new Date()) { calNoteKey = 'calPast'; render(); return; }
+  const ok = await download('Spritzen-nachbestellen.ics', ics({ uid: 'bestellen-' + dateVal(start), start, title: T('icsOrder'), desc: T('icsOrderD') }), 'text/calendar;charset=utf-8');
+  if (ok) { calNoteKey = 'calHint'; render(); }
+}
+
+/* Hinweis unten */
+let toastTimer = null;
+function toast(msg, btn, fn) {
+  $('toasttx').textContent = msg; const b = $('toastbtn');
+  b.hidden = !btn; b.textContent = btn || ''; b.onclick = fn ? () => { $('toast').hidden = true; fn(); } : null;
+  $('toast').hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { $('toast').hidden = true; }, btn ? 8000 : 3500);
+}
+
+/* ================= Ereignisse ================= */
+$('logbtn').onclick = () => openDua(true);
+$('duabtn').onclick = () => openDua(false);
+$('packbtn').onclick = openPack;
+$('setbtn').onclick = () => openSettings(false);
+$('langbtn').onclick = () => { S.lang = S.lang === 'ar' ? 'de' : 'ar'; save(); render(); };
+$('orderbtn').onclick = () => {
+  if (S.ordered) { S.ordered = null; save(); render(); return; }
+  S.ordered = Date.now(); if (save()) { render(); toast(T('ordSaved', { d: fShort(new Date(S.ordered)) })); } else render();
+};
+$('calweek').onclick = calWeek;
+$('calorder').onclick = calOrder;
+$('morebtn').onclick = () => { showAll = true; render(); };
+$('sbg').onclick = (e) => { if (e.target === $('sbg')) closeSheet(); };
+$('sheet').addEventListener('click', (e) => {
+  if (e.target.closest('[data-x]')) { closeSheet(); return; }
+  const tap = e.target.closest('[data-count]');
+  if (tap) {
+    const dots = tap.querySelectorAll('.dots i'); const on = tap.querySelectorAll('.dots i.on').length; const nx = on >= dots.length ? 0 : on + 1;
+    dots.forEach((d, i) => d.classList.toggle('on', i < nx));
+    $('live').textContent = T('counted', { n: nx, m: dots.length });
+  }
+});
+document.addEventListener('keydown', (e) => {
+  if ($('sbg').hidden) return;
+  if (e.key === 'Escape') { closeSheet(); return; }
+  if (e.key === 'Tab') { // Fokus im Blatt halten
+    const f = [...$('sheet').querySelectorAll('button,input,select,[tabindex]:not([tabindex="-1"])')].filter((x) => !x.disabled && x.offsetParent !== null);
+    if (!f.length) return; const a = f[0], z = f[f.length - 1];
+    if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); } else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); }
+  }
+});
+$('hist').addEventListener('click', (e) => {
+  const del = e.target.closest('[data-del]');
+  if (del) {
+    const id = del.dataset.del; const newest = S.log.reduce((m, x) => (x.t > m.t ? x : m), { t: -Infinity });
+    del.outerHTML = `<span class="confirm"><span>${esc(T('delQ'))}</span><button class="btn" type="button" data-yes="${esc(id)}">${esc(T('yes'))}</button><button class="btn" type="button" data-no>${esc(T('no'))}</button>${newest.id === id ? '' : `<small>${esc(T('delOldN'))}</small>`}</span>`;
+    const y = $('hist').querySelector(`[data-yes="${CSS.escape(id)}"]`); if (y) y.focus();
+    return;
+  }
+  if (e.target.closest('[data-no]')) { render(); return; }
+  const yes = e.target.closest('[data-yes]');
+  if (yes) {
+    const x = S.log.find((y) => y.id === yes.dataset.yes); if (!x) return;
+    const newest = S.log.reduce((m, y) => (y.t > m.t ? y : m), { t: -Infinity });
+    S.log = S.log.filter((y) => y.id !== x.id);
+    if (newest.id === x.id) { // nur der neueste Eintrag ändert den Vorrat (typischer Vertipper)
+      if (x.k === 'dose') S.stock = Math.min(200, S.stock + 1); else { S.stock = Math.max(0, S.stock - (x.n || 0)); S.cap = Math.max(S.pack, S.stock); }
+    }
+    if (save()) toast(T('deleted')); render();
+  }
+});
+$('bkout').onclick = async () => {
+  const ok = await download(`Meine-Spritze-Sicherung-${dateVal(new Date())}.json`, JSON.stringify({ app: 'meine-spritze', at: new Date().toISOString(), data: S }, null, 1), 'application/json');
+  if (ok) { S.bk = Date.now(); save(); render(); }
+};
+$('bkinbtn').onclick = () => $('bkin').click();
+$('bkin').onchange = async (e) => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try {
+    const j = JSON.parse(await f.text()); const d = j && j.app === 'meine-spritze' ? j.data : null;
+    if (!d || d.v !== 1 || !Array.isArray(d.log)) throw new Error('bad');
+    // Sicherung ersetzt den Stand (z. B. auf einem neuen Handy); die Sprache bleibt
+    S = { ...clean(d), lang: S.lang, setup: true };
+    const ok = save(); closeSheet(true); render(); if (ok) toast(T('bkOk'));
+  } catch (err) { toast(T('bkBad')); }
+};
+// beim Zurückkehren in die App neu zeichnen (Tag kann gewechselt haben)
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') render(); });
+setInterval(() => { if (document.visibilityState === 'visible' && $('sbg').hidden) render(); }, 60000);
+// Speicher prüfen und (wo möglich) dauerhaft machen
+try { localStorage.setItem(KEY + ':t', '1'); localStorage.removeItem(KEY + ':t'); } catch (e) { storeOk = false; }
+if (!isArtifact() && navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+
+render();
+if (!S.setup) openSettings(true);
+}
+</script>
+<script>
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>
