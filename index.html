@@ -237,6 +237,7 @@ main{margin-top:-48px;position:relative;z-index:2;padding-bottom:calc(40px + env
       <input type="file" id="bkin" accept=".json,application/json" hidden>
     </div>
     <p id="bkline" style="margin-top:10px"></p>
+    <button class="linkbtn" id="resetbtn" type="button"></button>
   </footer>
 </main>
 
@@ -354,7 +355,7 @@ function clean(d) {
   const an = obj(d.an); o.an = num(an.n) !== null ? { n: int(an.n, 0, 200, 0), t: stp(an.t) } : { n: o.stock, t: 0 };
   o.stock = count(o); o.cap = Math.max(o.stock, int(d.cap, 0, 200, Math.max(o.pack, o.stock)));
   o.clk = Math.max(stp(d.clk), o.an.t, 0, ...Object.values(o.ts), ...Object.values(o.del), ...o.log.map((x) => x.c));
-  o.setup = d.setup === true;
+  o.setup = d.setup === true; o.gen = str(d.gen);
   o.calFor = typeof d.calFor === 'string' ? d.calFor.slice(0, 12) : '';
   o.calSeq = int(d.calSeq, 0, 1e6, 0);
   o.bk = num(d.bk);
@@ -451,6 +452,7 @@ const L = {
     pickT: 'Im Konto sind schon Daten', pickQ: 'Auf diesem Gerät sind auch Einträge. Der Verlauf wird zusammengelegt. Welcher Vorrat und welche Einstellungen sollen gelten?', pickCloud: 'Daten aus dem Konto', pickLocal: 'Daten von diesem Gerät', pickN: '{c} im Verlauf · Vorrat {s}',
     outQ: 'Abmelden?', outT: 'Deine Einträge bleiben auf diesem Gerät und im Konto.', outDone: 'Abgemeldet.', delT: 'Online-Daten löschen?', delX: 'Die Daten im Konto werden gelöscht und du wirst abgemeldet. Auf diesem Gerät bleiben deine Einträge. Die Anmeldung mit deiner E-Mail bleibt bestehen.', delDo: 'Löschen', delDone: 'Online-Daten gelöscht.', delGone: 'Die Online-Daten wurden auf einem anderen Gerät gelöscht. Du bist abgemeldet.', inDone: 'Angemeldet.',
     eLogin: 'E-Mail oder Passwort ist falsch.', eExists: 'Für diese E-Mail gibt es schon ein Konto. Bitte anmelden.', eMail: 'Die E-Mail-Adresse ist ungültig.', eWeak: 'Das Passwort ist zu schwach.', eMany: 'Zu viele Versuche. Bitte kurz warten.', eDenied: 'Der Online-Speicher ist noch nicht freigeschaltet.', eExpired: 'Bitte neu anmelden.', eNet: 'Keine Verbindung.', eServer: 'Serverfehler ({n}).',
+    rst: 'Alles zurücksetzen', rstT: 'Alles zurücksetzen?', rstX: 'Verlauf, Vorrat und Einstellungen werden auf diesem Gerät gelöscht. Das kann man nicht rückgängig machen.', rstC: 'Auch die Online-Daten in deinem Konto werden gelöscht. Deine E-Mail und dein Passwort bleiben gültig.', rstDo: 'Alles löschen', rstDone: 'Alles zurückgesetzt.',
     bkOut: 'Sicherung speichern', bkIn: 'Sicherung laden', bkOk: 'Sicherung geladen.', bkAdd: 'Fehlende Einträge ergänzt: {n}. Vorrat und Einstellungen bleiben gleich.', bkBad: 'Diese Datei ist keine Sicherung dieser App.', dlNo: 'Speichern ist hier nicht möglich.',
     bkNone: 'Noch keine Sicherung gespeichert.', bkLast: 'Letzte Sicherung: {d}',
     storeWarn: 'Achtung: Dieser Browser speichert hier nichts. Deine Einträge gehen beim Schließen verloren. Öffne die App vom Home-Bildschirm oder in einem normalen (nicht privaten) Fenster.',
@@ -516,6 +518,7 @@ const L = {
     pickT: 'توجد بيانات في الحساب', pickQ: 'توجد بيانات على هذا الجهاز أيضًا. سيتم دمج السجلّين. أيّ مخزون وإعدادات نعتمد؟', pickCloud: 'بيانات الحساب', pickLocal: 'بيانات هذا الجهاز', pickN: 'السجل: {c} · المخزون {s}',
     outQ: 'تسجيل الخروج؟', outT: 'تبقى بياناتك على هذا الجهاز وفي الحساب.', outDone: 'تم تسجيل الخروج.', delT: 'حذف البيانات من الإنترنت؟', delX: 'ستُحذف البيانات من الحساب ويتم تسجيل خروجك. تبقى بياناتك على هذا الجهاز، ويبقى حساب الدخول ببريدك قائمًا.', delDo: 'حذف', delDone: 'تم حذف البيانات من الإنترنت.', delGone: 'حُذفت البيانات من الإنترنت على جهاز آخر. تم تسجيل خروجك.', inDone: 'تم تسجيل الدخول.',
     eLogin: 'البريد الإلكتروني أو كلمة المرور غير صحيحة.', eExists: 'يوجد حساب بهذا البريد. يرجى تسجيل الدخول.', eMail: 'البريد الإلكتروني غير صالح.', eWeak: 'كلمة المرور ضعيفة.', eMany: 'محاولات كثيرة. يرجى الانتظار قليلًا.', eDenied: 'التخزين على الإنترنت غير مفعّل بعد.', eExpired: 'يرجى تسجيل الدخول من جديد.', eNet: 'لا يوجد اتصال.', eServer: 'خطأ في الخادم ({n}).',
+    rst: 'إعادة ضبط كل شيء', rstT: 'إعادة ضبط كل شيء؟', rstX: 'سيُحذف السجل والمخزون والإعدادات من هذا الجهاز، ولا يمكن التراجع عن ذلك.', rstC: 'ستُحذف أيضًا بياناتك المحفوظة في الحساب على الإنترنت. يبقى بريدك وكلمة مرورك صالحين.', rstDo: 'حذف كل شيء', rstDone: 'تمت إعادة الضبط.',
     bkOut: 'حفظ نسخة احتياطية', bkIn: 'استعادة نسخة', bkOk: 'تمت الاستعادة.', bkAdd: 'الإدخالات التي أُضيفت: {n}. المخزون والإعدادات كما هي.', bkBad: 'هذا الملف ليس نسخة من هذا التطبيق.', dlNo: 'الحفظ غير ممكن هنا.',
     bkNone: 'لا توجد نسخة احتياطية بعد.', bkLast: 'آخر نسخة احتياطية: {d}',
     storeWarn: 'تنبيه: هذا المتصفح لا يحفظ شيئًا هنا، وستضيع بياناتك عند الإغلاق. افتحي التطبيق من الشاشة الرئيسية أو في نافذة عادية (غير خاصة).',
@@ -711,7 +714,7 @@ function render() {
   $('morebtn').hidden = showAll || items.length <= 6; $('morebtn').textContent = T('more');
   // Fuß
   $('disc').textContent = T('disc'); $('priv').textContent = T(Cloud.user() ? 'privAcc' : ls.get('sp-sync') ? 'privOut' : 'priv'); paintAcc();
-  $('bkout').textContent = T('bkOut'); $('bkinbtn').textContent = T('bkIn');
+  $('bkout').textContent = T('bkOut'); $('resetbtn').textContent = T('rst'); $('bkinbtn').textContent = T('bkIn');
   $('bkline').textContent = S.bk ? T('bkLast', { d: fShort(new Date(S.bk)) }) : T('bkNone');
 }
 
@@ -879,7 +882,7 @@ function openSettings(first, draft) {
     if (ch('pack') || ch('stock')) setF('cap', Math.max(S.pack, S.stock));
     if (ch('re')) setF('reorderAt', int(g.re, 1, 10, S.reorderAt));
     if (ch('lead')) setF('lead', int(g.lead, 0, 60, S.lead));
-    if (first) stampAll();
+    if (first) { S.gen = uid(); stampAll(); } // neuer Datenbestand
     S.setup = true; const ok = save(); closeSheet(true); render(); if (ok) toast(T('saved'));
   };
 }
@@ -1012,7 +1015,7 @@ const Cloud = (() => {
 
 /** der Teil der Daten, der ins Konto gehört (Sprache und Kalender-Merker bleiben auf dem Gerät) */
 function payload(d) {
-  const o = { v: 1, ts: {}, del: {} }; for (const k of FIELDS) { o[k] = d[k]; o.ts[k] = d.ts[k]; }
+  const o = { v: 1, gen: d.gen, ts: {}, del: {} }; for (const k of FIELDS) { o[k] = d[k]; o.ts[k] = d.ts[k]; }
   o.stock = d.stock; o.an = { n: d.an.n, t: d.an.t }; for (const k of Object.keys(d.del).sort()) o.del[k] = d.del[k];
   o.keep = {}; for (const k of Object.keys(d.keep).sort()) o.keep[k] = d.keep[k];
   o.log = d.log.map((x) => (x.k === 'dose' ? { id: x.id, k: x.k, t: x.t, c: x.c, d: x.d, site: x.site } : { id: x.id, k: x.k, t: x.t, c: x.c, d: x.d, n: x.n }))
@@ -1044,6 +1047,7 @@ const Sync = {
     if (row) {
       const d = row.data; if (d.v !== 1 || !Array.isArray(d.log) || !d.an || !d.ts) throw new CloudErr('server', 'eServer', 'data');
       const remote = clean(d); server = canon(remote);
+      if (this.linked() && S.setup && remote.gen !== S.gen) { Cloud.signOut(); ls.del('sp-sync'); toast(T('delGone')); return; }
       if (!this.linked() && S.setup) { // erstes Verbinden eines Geräts, das schon eingerichtet ist
         const own = S.log.some((x) => !remote.log.some((y) => y.id === x.id));
         if (own && !choice) { this.need = remote; return; }
@@ -1053,6 +1057,7 @@ const Sync = {
           else { for (const k of FIELDS) S.ts[k] = 0; S.an = { n: 0, t: 0 }; S.log = S.log.map((x) => (remote.log.some((y) => y.id === x.id) || x.c > this.pickT ? x : { ...x, d: 0 })); }
         }
       }
+      S.gen = remote.gen;
       const fresh = !S.setup;
       if (fresh) { for (const k of FIELDS) { S[k] = remote[k]; S.ts[k] = remote.ts[k]; } S.an = remote.an; } // neues Gerät: Einstellungen und Vorrat aus dem Konto
       S = { ...merge(S, remote), setup: true };
@@ -1146,6 +1151,14 @@ const leave = (msg) => { clearTimeout(Sync.timer); Sync.seen = null; Cloud.signO
 
 /* ================= Ereignisse ================= */
 $('accbtn').onclick = () => (Cloud.user() ? askSheet(T('outQ'), T('outT') + (Sync.dirty() ? ' ' + T('sPend') : ''), T('accOut'), async () => leave(T('outDone'))) : openAccount('in'));
+$('resetbtn').onclick = () => askSheet(T('rstT'), T('rstX') + (Cloud.user() ? ' ' + T('rstC') : ''), T('rstDo'), async () => {
+  clearTimeout(Sync.timer);
+  if (Cloud.user()) await Cloud.wipe(); // klappt das nicht (z. B. offline), wird nichts gelöscht
+  clearTimeout(Sync.timer); Cloud.signOut(); Sync.seen = Sync.need = Sync.msg = null; Sync.st = 'idle';
+  for (const k of ['sp-sync', KEY + ':vorher', KEY]) ls.del(k);
+  S = { ...clean({ lang: S.lang }), gen: uid() }; showAll = false; calNoteKey = ''; endParty();
+  closeSheet(true); render(); window.scrollTo(0, 0); openSettings(true); toast(T('rstDone'));
+});
 $('accdel').onclick = () => askSheet(T('delT'), T('delX'), T('delDo'), async () => { await Cloud.wipe(); ls.del('sp-sync'); leave(T('delDone')); });
 window.addEventListener('online', () => Sync.soon(200));
 window.addEventListener('offline', () => { if (Cloud.user()) Sync.set('off'); });
@@ -1221,7 +1234,7 @@ $('bkin').onchange = async (e) => {
       for (const x of add) { let id = x.id; while (S.del[id]) id = 'r' + id; addEntry({ ...x, id, d: 0 }); }
       const ok = save(); render(); if (ok) toast(T('bkAdd', { n: add.length }));
     } else {
-      const old = S; S = { ...bk, lang: old.lang, setup: true, clk: Math.max(old.clk, bk.clk) }; // Zeitstempel der Sicherung bleiben: neuere Daten im Konto gewinnen
+      const old = S; S = { ...bk, gen: old.gen, lang: old.lang, setup: true, clk: Math.max(old.clk, bk.clk) }; // Zeitstempel der Sicherung bleiben: neuere Daten im Konto gewinnen
       const ok = save(); closeSheet(true); render(); if (ok) toast(T('bkOk'));
     }
   } catch (err) { toast(T('bkBad')); }
