@@ -1,7 +1,7 @@
 {
  "name": "Meine Spritze",
  "short_name": "Spritze",
- "description": "Wöchentliche Spritze: Termin, Vorrat und Erinnerung ans Nachbestellen.",
+ "description": "Meine Spritze: Termine, Vorrat und Erinnerung ans Nachbestellen.",
  "id": "./",
  "start_url": "./",
  "scope": "./",
